@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Uang</title>
+<meta name="claude:search" content="Pencatat keuangan sederhana berbahasa Indonesia. Catat pemasukan dan pengeluaran dalam rupiah, lihat sisa uang, dan hapus catatan. Data tersimpan di browser perangkat pemakai.">
+<style>
+:root{--bg:#eef5f1;--card:#fff;--ink:#12261e;--soft:#526b61;--main:#0d6b4c;--on:#fff;--out:#b3362c;--line:#cbdcd3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a15;--card:#172720;--ink:#e9f4ee;--soft:#a4bcb1;--main:#5fd0a5;--on:#0e1a15;--out:#ff8f84;--line:#2c4238;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a15;--card:#172720;--ink:#e9f4ee;--soft:#a4bcb1;--main:#5fd0a5;--on:#0e1a15;--out:#ff8f84;--line:#2c4238;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:32rem;margin:auto;padding:1.25rem}
+h1{font-size:1.3rem}
+#sisa{font-size:clamp(2rem,10vw,3rem);font-weight:800;color:var(--main);margin:0;overflow-wrap:anywhere}
+#sisa.minus,.keluar b{color:var(--out)}
+p{color:var(--soft);margin:.25rem 0}
+form{background:var(--card);padding:1rem;border-radius:.75rem;margin:1.25rem 0;display:grid;gap:.6rem}
+input,select,button{font:inherit;padding:.7rem;border-radius:.5rem;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+button{background:var(--main);color:var(--on);border:0;font-weight:700;cursor:pointer}
+ul{list-style:none;padding:0}
+li{display:flex;gap:.75rem;align-items:center;border-top:1px solid var(--line);padding:.7rem 0}
+li span{flex:1;overflow-wrap:anywhere}
+li b{color:var(--main);white-space:nowrap}
+li button{width:auto;background:none;color:var(--soft);padding:.3rem .5rem;font-weight:400}
+</style>
+</head>
+<body>
+<main>
+<h1>Catatan Uang</h1>
+<p>Sisa uang</p>
+<div id="sisa">Rp0</div>
+<p id="ringkas"></p>
+<form id="f">
+<select id="jenis" aria-label="Jenis"><option value="-1">Pengeluaran</option><option value="1">Pemasukan</option></select>
+<input id="ket" aria-label="Keterangan" placeholder="Keterangan, misalnya makan siang" required maxlength="60">
+<input id="jml" aria-label="Jumlah" type="number" inputmode="numeric" min="1" step="1" placeholder="Jumlah (Rp)" required>
+<button>Simpan catatan</button>
+</form>
+<p id="info"></p>
+<ul id="daftar"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
+let data=[];
+try{data=JSON.parse(localStorage.getItem('catatan'))||[]}catch(e){}
+function simpan(){
+  try{localStorage.setItem('catatan',JSON.stringify(data))}
+  catch(e){$('info').textContent='Catatan tidak bisa disimpan di browser ini.'}
+}
+function tampil(){
+  let masuk=0,keluar=0;
+  $('daftar').textContent='';
+  data.forEach((d,i)=>{
+    d.arah>0?masuk+=d.jml:keluar+=d.jml;
+    const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b'),h=document.createElement('button');
+    if(d.arah<0)li.className='keluar';
+    s.textContent=d.ket;
+    b.textContent=(d.arah>0?'+':'-')+rp(d.jml);
+    h.textContent='Hapus';
+    h.onclick=()=>{data.splice(i,1);simpan();tampil()};
+    li.append(s,b,h);
+    $('daftar').prepend(li);
+  });
+  $('sisa').textContent=rp(masuk-keluar);
+  $('sisa').className=masuk<keluar?'minus':'';
+  $('ringkas').textContent='Masuk '+rp(masuk)+', keluar '+rp(keluar);
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const ket=$('ket').value.trim(),jml=Math.round(Number($('jml').value));
+  if(!ket||!(jml>0))return;
+  data.push({ket,jml,arah:Number($('jenis').value)});
+  simpan();tampil();
+  $('ket').value='';$('jml').value='';
+};
+tampil();
+</script>
+</body>
+</html>
